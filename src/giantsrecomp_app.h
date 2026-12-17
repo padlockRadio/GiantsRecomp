@@ -30,6 +30,7 @@
 #include "archipelago/ap_bridge.h"
 #include "archipelago/ap_popup.h"
 #include "archipelago/ap_state.h"
+#include "mods/mod_host.h"
 #include "portal_rex/run_rules.h"
 #include "hooks/ultrawide_hook.h"
 #include "hooks/level_finish_hook.h"
@@ -109,6 +110,7 @@ class GiantsrecompApp : public rex::ReXApp {
     giantsrecomp::StopPortalPromptWatch();
     giantsrecomp::ap::StopBridge();
     giantsrecomp::ap::ShutdownPopups();
+    giantsrecomp::mods::Shutdown();
     // The menu's textures belong to the immediate drawer, which goes away right after this.
     skylanders::ShutdownAchievementsMenu();
     skylanders::ShutdownPortalMenu();
@@ -221,22 +223,35 @@ class GiantsrecompApp : public rex::ReXApp {
     giantsrecomp::InstallWhere(game_data_root_);
     // The Soul Gem run's story levels (level_finish_hook.cpp tells it when one is finished).
     giantsrecomp::InstallLevelFinish();
+    // Code mods: the DLLs in the mods folder next to the executable (mods/mod_host.h), before the
+    // game's code runs so they hear every event.
+    giantsrecomp::mods::LoadCodeMods(user_data_root(), [this](std::function<void()> f) {
+      app_context().CallInUIThread(std::move(f));
+    });
     // Archipelago: the checks found so far (off unless `archipelago` is on).
     giantsrecomp::ap::Install(user_data_root());
     // Achievementsanity: each first unlock (the SDK's unlock callback, on the game's thread). The
     // unlock store is shared with normal play, so an achievement unlocked before doesn't fire again;
     // a store per Archipelago slot comes with the client.
     achievements().RegisterUnlockCallback(
-        [](const rex::system::AchievementEvent& e) { giantsrecomp::ap::AchievementUnlocked(e.achievement.id); });
+        [](const rex::system::AchievementEvent& e) {
+          giantsrecomp::ap::AchievementUnlocked(e.achievement.id);
+          giantsrecomp::mods::AchievementUnlocked(e.achievement.id);
+        });
     // The Skylanders Giants Client's files (ap_bridge.h): the slot, the items received and the
     // pop-ups; a figure stays locked in the portal menu until its item arrives.
     if (giantsrecomp::ap::Enabled()) {
       giantsrecomp::ap::InstallBridge(user_data_root(), [this] {
         app_context().CallInUIThread([] { giantsrecomp::ap::ShowPopups(); });
       });
+    }
+    // The portal's figure lock: Archipelago's (built in) and any code mod's; a figure either locks
+    // stays off the portal.
+    if (giantsrecomp::ap::Enabled() || giantsrecomp::mods::HasFigureLock()) {
       skylanders::run::SetOutsideLock(
           [](const skylanders::portal::SkylanderInfo& sky, bool german, std::string* why) {
-            return giantsrecomp::ap::FigureLocked(sky.id, sky.variant, german, why);
+            return (giantsrecomp::ap::Enabled() && giantsrecomp::ap::FigureLocked(sky.id, sky.variant, german, why)) ||
+                   giantsrecomp::mods::FigureLocked(sky.id, sky.variant, german, why);
           });
       // A plain USB portal becomes hybrid, so real toys go through the lock too.
       skylanders::PortalLockChanged();
@@ -336,6 +351,8 @@ class GiantsrecompApp : public rex::ReXApp {
     skylanders::RegisterPortalMenu(drawer, &app_context(), immediate_drawer());
     // Archipelago's pop-ups (items received and sent), in the game's hint style.
     giantsrecomp::ap::RegisterPopups(drawer);
+    // Code mods' banners (mods/mod_host.h), in the same style.
+    giantsrecomp::mods::RegisterBanners(drawer);
     // Giants writes the gold to the toy only at area changes: lifting the Skylander when the portal menu
     // opens and putting it back with B lost the gold collected since (Core of Light #99).
     skylanders::KeepSkylanderOnWhileMenuOpen(true);

@@ -35,6 +35,7 @@
 #include "archipelago/ap_script_trace.h"
 #include "archipelago/ap_state.h"
 #include "hooks/script_objects.h"
+#include "mods/mod_host.h"
 
 namespace {
 
@@ -144,6 +145,7 @@ void MacroUsed(uint8_t* base, uint32_t op) {
   skylanders::dev::LogPlace("Soul Gem picked up");
   // Archipelago: the chapter's Soul Gem location (ap_state.h; nothing with `archipelago` off).
   giantsrecomp::ap::SoulGemPickedUp(level);
+  giantsrecomp::mods::SoulGem(level);
   // The Skylander, for a Soul Gem run (outside a run only the lib's log line and its list).
   if (const char* skylander = GemOfLevel(level)) skylanders::SoulGemFromScript(skylander);
 }
@@ -161,7 +163,10 @@ REX_HOOK_RAW(sub_821C4490) {
   // execute sets no return value, so r3 is left as it is.
   if (op >= 0x10000 && op <= 0xFFFFFF00u) {
     const uint32_t def = rex::memory::load_and_swap<uint32_t>(base + op + 0x3C);
-    if (def >= 0x40000000u && def <= 0xBFFFFF00u && giantsrecomp::ap::SkipMacro(base, def)) {
+    // Code mods hear every use (mod_host.h) and may leave it out too.
+    const bool valid = def >= 0x40000000u && def <= 0xBFFFFF00u;
+    const bool mod_skip = valid && giantsrecomp::mods::MacroUsed(def);
+    if (valid && (giantsrecomp::ap::SkipMacro(base, def) || mod_skip)) {
       const uint16_t span = rex::memory::load_and_swap<uint16_t>(base + op + 0x1A);
       const uint32_t pc = rex::memory::load_and_swap<uint32_t>(base + 0x82671E24u);
       rex::memory::store_and_swap<uint32_t>(base + 0x82671E24u, pc + span);

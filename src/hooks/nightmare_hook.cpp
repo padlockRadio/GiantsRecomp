@@ -36,6 +36,7 @@
 
 #include "archipelago/ap_collection.h"
 #include "archipelago/ap_script_trace.h"
+#include "mods/mod_host.h"
 
 REXCVAR_DEFINE_BOOL(nightmare_from_start, false, "Game",
                     "Nightmare difficulty can be picked from the start, without finishing Story Mode "
@@ -108,6 +109,7 @@ void NightmareParamHook(PPCRegister& r3, PPCRegister& r31) {
   uint8_t* base = rex::system::kernel_state()->memory()->virtual_membase();
   giantsrecomp::ap::TraceParameterValue(base, r31.u32, r3.u32);  // archipelago_script_trace only
   giantsrecomp::ap::CollectionParameterValue(base, r31.u32, r3.u32);  // archipelago only
+  giantsrecomp::mods::ParameterValue(r31.u32, r3.u32);
   if (!REXCVAR_GET(nightmare_from_start)) return;
   const uint32_t one = NightmareValue(base, r31.u32, r3.u32);
   if (!one) return;

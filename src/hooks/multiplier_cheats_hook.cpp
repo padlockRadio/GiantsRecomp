@@ -45,6 +45,7 @@
 
 #include "archipelago/ap_bridge.h"
 #include "archipelago/ap_level_cap.h"
+#include "mods/mod_host.h"
 #include "portal_rex/achievements_ui.h"
 #include "script_objects.h"
 
@@ -154,12 +155,40 @@ double CapRight(Kind kind, double right, double left) {
   return giantsrecomp::ap::CapXpAward(right * left) / left;
 }
 
+// Code mods (mod_host.h) on the award: before the cheat's multiplier, and the last word after it
+// (only a smaller amount is taken). Ints stay in int32's range.
+void ModBefore(PPCRegister& value, Kind kind, double left, bool whole = true) {
+  if (!giantsrecomp::mods::WantsAwards()) return;
+  const double before = whole ? double(value.s32) : value.f64;
+  const double after = giantsrecomp::mods::AwardBefore(int(kind), before, left, whole);
+  if (!(after == after) || after == before) return;  // NaN or unchanged
+  if (whole) {
+    value.s64 = int64_t(std::clamp(std::floor(after + 0.5), double(std::numeric_limits<int32_t>::min()),
+                                   double(std::numeric_limits<int32_t>::max())));
+  } else {
+    value.f64 = double(float(after));
+  }
+}
+
+void ModAfter(PPCRegister& value, Kind kind, double left, bool whole = true) {
+  if (!giantsrecomp::mods::WantsAwards()) return;
+  const double before = whole ? double(value.s32) : value.f64;
+  const double after = giantsrecomp::mods::AwardAfter(int(kind), before, left);
+  if (!(after < before)) return;
+  if (whole) {
+    value.s64 = int64_t(std::max(std::floor(after), double(std::numeric_limits<int32_t>::min())));
+  } else {
+    value.f64 = double(float(after));
+  }
+}
+
 void ScaleInt(PPCRegister& value, Kind kind, int k, double left = 1.0) {
   if (value.s32 > 0 && giantsrecomp::ap::Boosts() > 0) {
     value.s64 = std::min<int64_t>(int64_t(Boost(kind, double(value.s32), true)), std::numeric_limits<int32_t>::max());
   }
   const int64_t bonus = int64_t(ApBonus(kind, left) + 0.5);
   if (bonus > 0) value.s64 = std::min<int64_t>(int64_t(value.s32) + bonus, std::numeric_limits<int32_t>::max());
+  ModBefore(value, kind, left);
   if (k > 1) {
     const int64_t before = value.s32;
     if (before > 0) {
@@ -170,12 +199,14 @@ void ScaleInt(PPCRegister& value, Kind kind, int k, double left = 1.0) {
   }
   const double capped = CapRight(kind, double(value.s32), left);
   if (capped < double(value.s32)) value.s64 = int64_t(capped);
+  ModAfter(value, kind, left);
 }
 
 void ScaleFloat(PPCRegister& value, Kind kind, int k, double left = 1.0) {
   value.f64 = double(float(Boost(kind, value.f64, false)));
   const double bonus = ApBonus(kind, left);
   if (bonus > 0.0) value.f64 = double(float(value.f64 + bonus));
+  ModBefore(value, kind, left, false);
   if (k > 1) {
     const double before = value.f64;
     if (before > 0.0) {
@@ -185,6 +216,7 @@ void ScaleFloat(PPCRegister& value, Kind kind, int k, double left = 1.0) {
   }
   const double capped = CapRight(kind, value.f64, left);
   if (capped < value.f64) value.f64 = double(float(capped));
+  ModAfter(value, kind, left, false);
 }
 
 }  // namespace
@@ -194,7 +226,8 @@ namespace giantsrecomp::multipliers {
 void OnAssign(uint32_t expression) {
   g_expression = 0;
   if (skylanders::CheatGoldMultiplier() <= 1 && skylanders::CheatXpMultiplier() <= 1 &&
-      !giantsrecomp::ap::RewardsPending() && giantsrecomp::ap::LevelCap() <= 0 && giantsrecomp::ap::Boosts() <= 0) {
+      !giantsrecomp::ap::RewardsPending() && giantsrecomp::ap::LevelCap() <= 0 && giantsrecomp::ap::Boosts() <= 0 &&
+      !giantsrecomp::mods::WantsAwards()) {
     return;
   }
   uint8_t* base = Base();

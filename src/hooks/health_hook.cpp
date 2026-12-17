@@ -39,6 +39,7 @@
 
 #include "archipelago/ap_collection.h"
 #include "archipelago/ap_script_trace.h"
+#include "mods/mod_host.h"
 #include "multiplier_cheats_hook.h"
 #include "script_objects.h"
 
@@ -171,6 +172,7 @@ void ScriptSetReferenceHook(PPCRegister& r3, PPCRegister& r28, PPCRegister& r31)
 void ScriptAssignEntryHook(PPCRegister& r3, PPCRegister& r4) {
   giantsrecomp::ap::TraceAssignment(Base(), r4.u32);  // archipelago_script_trace only
   giantsrecomp::ap::CollectionAssignment(Base(), r4.u32);  // archipelago only (chests)
+  giantsrecomp::mods::ScriptAssign(r4.u32);
   giantsrecomp::multipliers::OnAssign(r3.u32);
   g_skip_expression = 0;
   if (!REXCVAR_GET(cheat_no_health_loss) || !IsPlayerDamageCached(r3.u32)) return;
@@ -180,6 +182,7 @@ void ScriptAssignEntryHook(PPCRegister& r3, PPCRegister& r4) {
 // A value evaluated and about to be stored (config/default.toml): archipelago only.
 void ScriptStoreValueHook(PPCRegister& r1, PPCRegister& r28, PPCRegister& r29, PPCRegister& r31) {
   giantsrecomp::ap::CollectionValueStored(Base(), r1.u32 + 80, r31.u32, r29.u32, r28.u32);
+  giantsrecomp::mods::ScriptValueStored(r1.u32 + 80, r31.u32, r29.u32, r28.u32);
 }
 
 // subf r8,r9,r11: two ints, r11 - r9.
