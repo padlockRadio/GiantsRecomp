@@ -52,12 +52,7 @@ endif()
 # Sources
 set(GIANTSRECOMP_SOURCES
     src/main.cpp
-    src/archipelago/ap_bridge.cpp
-    src/archipelago/ap_level_cap.cpp
-    src/archipelago/ap_collection.cpp
-    src/archipelago/ap_popup.cpp
-    src/archipelago/ap_script_trace.cpp
-    src/archipelago/ap_state.cpp
+    src/mods/mod_host.cpp
     src/game/controller_picture.cpp
     src/game/game_fonts.cpp
     src/game/game_text.cpp
@@ -115,6 +110,15 @@ if(NOT EXISTS "${CMAKE_BINARY_DIR}/giantsrecomp.toml")
 endif()
 
 target_link_libraries(giantsrecompiled PRIVATE skylanders_portal_rex skylanders_alchemy)
+# Code mods (src/mods/mod_host.cpp) are opened with dlopen off Windows.
+target_link_libraries(giantsrecompiled PRIVATE ${CMAKE_DL_LIBS})
+
+# A tiny code mod that shows how one is made (examples/hello_mod), built into <build>/mods only when
+# asked for: never part of a release.
+option(GIANTSRECOMP_EXAMPLE_MOD "Build the example code mod into the build folder's mods folder" OFF)
+if(GIANTSRECOMP_EXAMPLE_MOD)
+    add_subdirectory(examples/hello_mod)
+endif()
 # The exe's icon: the game's logo from the owner's disc (rom/nxeart), made at build time (#29).
 skylanders_game_icon(giantsrecompiled "${CMAKE_CURRENT_SOURCE_DIR}/rom")
 
