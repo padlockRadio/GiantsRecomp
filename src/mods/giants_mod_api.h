@@ -83,6 +83,10 @@ typedef struct GiantsModHost {
   /* Call after the answer of figure_locked changes, so the portal asks again (and a USB portal
      takes the lock too). */
   void (*portal_lock_changed)(void);
+  /* The figure in `slot` of the emulated portal, read the way the portal menu reads it: its UID
+     (the first 4 bytes, big-endian) and its total XP from its save data. 0 when the slot is empty,
+     there is no emulated portal, or the figure has no save data yet. */
+  int (*portal_figure_xp)(int slot, uint32_t* uid, uint32_t* xp);
 } GiantsModHost;
 
 /* What a mod wants to hear. The game zeroes it and sets `size` before GiantsModInit; the mod fills

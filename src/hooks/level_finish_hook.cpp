@@ -29,8 +29,6 @@
 #include <rex/memory/utils.h>
 #include <rex/ppc/context.h>
 
-#include "archipelago/ap_script_trace.h"
-#include "archipelago/ap_state.h"
 #include "hooks/where_hook.h"
 #include "mods/mod_host.h"
 #include "portal_rex/portal_menu.h"
@@ -102,8 +100,7 @@ void LevelComplete() {
   REXLOG_INFO("Level finished (script): {}{}", level.empty() ? "unknown level" : level,
               story ? "" : " (not a story level)");
   // Archipelago: the chapter's Complete location, the adventure packs' too (ap_state.h).
-  giantsrecomp::ap::LevelFinished(level);
-  giantsrecomp::mods::LevelFinished(level);
+  giantsrecomp::mods::LevelFinished(level);  // code mods (Archipelago: the chapter's Complete)
   if (story) skylanders::LevelFinished(level);
 }
 
@@ -132,7 +129,6 @@ void ParameterBound(uint8_t* base, uint32_t param) {
 #if defined(SKYLANDERS_DEVKIT)
   LogMacro(base, param);
 #endif
-  giantsrecomp::ap::TraceParameter(base, param);  // archipelago_script_trace only
   giantsrecomp::mods::ParameterBound(param);
   const uint32_t name = rex::memory::load_and_swap<uint32_t>(base + param + 0x1C) & ~1u;
   if (name < 0x10000 || base[name] != kParameter[0] ||

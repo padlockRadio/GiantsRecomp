@@ -7,6 +7,10 @@ empty one, nothing changes.
 Not the same as F4 > Mods: those are file mods in the data folder (`Documents\Skylanders\Giants\mods`),
 laid over the disc's files, and run no code (skylanders-portal `portal/mod_list.h`).
 
+Archipelago is one: `archipelago.dll`, built in
+[skylanders-giants-ap](https://github.com/padlockRadio/skylanders-giants-ap) (`mod/`). This
+repository has no Archipelago code of its own any more.
+
 ## Making one
 
 A mod includes one header, [`src/mods/giants_mod_api.h`](../src/mods/giants_mod_api.h), and exports

@@ -25,6 +25,7 @@
 
 #include "dev/where.h"
 #include "mods/giants_mod_api.h"
+#include "portal/figure_stats.h"
 #include "portal/portal_device.h"
 #include "portal/software/software_portal.h"
 #include "portal_rex/menu_draw.h"
@@ -161,6 +162,18 @@ int HostPortalFigure(int slot, uint8_t out[1024]) {
 }
 
 void HostPortalLockChanged() { skylanders::PortalLockChanged(); }
+
+int HostPortalFigureXp(int slot, uint32_t* uid, uint32_t* xp) {
+  std::array<uint8_t, 1024> data{};
+  if (!HostPortalFigure(slot, data.data())) return 0;
+  skylanders::portal::FigureData figure{};
+  std::memcpy(figure.data(), data.data(), figure.size());
+  const auto stats = skylanders::portal::ParseFigureStats(figure);
+  if (!stats) return 0;
+  if (uid) *uid = uint32_t(data[0]) << 24 | uint32_t(data[1]) << 16 | uint32_t(data[2]) << 8 | data[3];
+  if (xp) *xp = stats->xp;
+  return 1;
+}
 
 // --- Banners ---------------------------------------------------------------------------------------
 
@@ -315,6 +328,7 @@ void FillHost(Mod& mod) {
   h.show_banner = HostShowBanner;
   h.portal_figure = HostPortalFigure;
   h.portal_lock_changed = HostPortalLockChanged;
+  h.portal_figure_xp = HostPortalFigureXp;
 }
 
 }  // namespace
