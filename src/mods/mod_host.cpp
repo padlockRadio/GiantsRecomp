@@ -97,7 +97,11 @@ void* OpenLibrary(const fs::path& file, std::string& error) {
   return h;
 #else
   void* h = dlopen(file.c_str(), RTLD_NOW | RTLD_LOCAL);
-  if (!h) error = dlerror() ? dlerror() : "dlopen failed";
+  if (!h) {
+    // dlerror() clears the error it returns: ask once.
+    const char* why = dlerror();
+    error = why ? why : "dlopen failed";
+  }
   return h;
 #endif
 }
