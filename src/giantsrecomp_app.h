@@ -236,6 +236,11 @@ class GiantsrecompApp : public rex::ReXApp {
           [](const skylanders::portal::SkylanderInfo& sky, bool german, std::string* why) {
             return giantsrecomp::mods::FigureLocked(sky.id, sky.variant, german, why);
           });
+      // And its padlocks on a figure's upgrades, hat and level in the portal menu.
+      skylanders::run::SetOutsideStatLock(
+          [](const skylanders::portal::SkylanderInfo& sky, skylanders::run::Stat stat, int number) {
+            return giantsrecomp::mods::FigureStatLocked(sky.id, sky.variant, int(stat), number);
+          });
       // A plain USB portal becomes hybrid, so real toys go through the lock too.
       skylanders::PortalLockChanged();
     }

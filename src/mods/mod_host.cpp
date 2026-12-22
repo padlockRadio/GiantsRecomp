@@ -29,7 +29,9 @@
 #include "portal/portal_device.h"
 #include "portal/software/software_portal.h"
 #include "portal_rex/menu_draw.h"
+#include "portal_rex/portal_menu.h"
 #include "portal_rex/portal_rex.h"
+#include "portal_rex/run_rules.h"
 #include "portal_rex/utf8_path.h"
 #include "xex/xex_verify.h"
 
@@ -312,6 +314,10 @@ void HostShowBanner(const GiantsModTextPart* parts, uint32_t count) {
   }
 }
 
+void HostPortalLevelRestarted() { skylanders::LevelRestarted(); }
+
+void HostPortalRules(int active, int team_size) { skylanders::run::SetOutsideRules(active != 0, team_size); }
+
 // --- Loading -------------------------------------------------------------------------------------
 
 void FillHost(Mod& mod) {
@@ -329,6 +335,8 @@ void FillHost(Mod& mod) {
   h.portal_figure = HostPortalFigure;
   h.portal_lock_changed = HostPortalLockChanged;
   h.portal_figure_xp = HostPortalFigureXp;
+  h.portal_rules = HostPortalRules;
+  h.portal_level_restarted = HostPortalLevelRestarted;
 }
 
 }  // namespace
@@ -477,6 +485,13 @@ bool FigureLocked(uint16_t toy, uint16_t variant, bool german, std::string* why)
     }
   }
   return false;
+}
+
+int FigureStatLocked(uint16_t toy, uint16_t variant, int kind, int number) {
+  GIANTS_EACH_MOD(figure_stat_locked) {
+    if (const int locked = fn(toy, variant, kind, number)) return locked;
+  }
+  return 0;
 }
 
 #undef GIANTS_EACH_MOD

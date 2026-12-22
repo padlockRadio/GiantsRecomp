@@ -943,3 +943,9 @@ Built on the PC with `just regen-release`: exit 0, not played yet.
 - Codegen confirmed the multiply hooks' operands: the right is r9/f13/f11, the left is r11/f0.
 - Upgrade gating: the logs show no shop scripts. It needs a trace of buying an upgrade.
 - Gold and XP Boosts (APWorld 0.0.7): each received raises gold and XP awards by 1%, fractions carried to the next award.
+
+## 2026-12-21: Archipelago 0.0.20 (branch `archipelago`, skylanders-portal 29fedde)
+
+- **Built** (Release, incremental, no errors; the codegen step found everything up to date): portal padlocks on upgrades, hat and level, a mod's own run rules, out-of-health marks and teams reset on a restart. The 28 skylanders-portal unit tests pass, run_logic among them; so does the mod's smoke test. Not run in the game yet.
+- **Confirmed in play** (mod 0.0.18, from the log): chests, the Luck-O-Tron wheel, hat boxes without the "Equip hat?" freeze, figures above the level cap playing at the cap.
+- **Not confirmed yet:** 0.0.20 itself, shop hats, the chapter lock, a replay, Persephone's shop, a hat box whose hat already arrived.

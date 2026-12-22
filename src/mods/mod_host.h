@@ -51,5 +51,7 @@ double AwardAfter(int kind, double amount, double factor);
 // Whether a mod wants this figure locked now (`why` its reason). False with no mod that locks.
 bool HasFigureLock();
 bool FigureLocked(uint16_t toy, uint16_t variant, bool german, std::string* why);
+// What of its progress a mod has locked (GiantsModStat): nonzero locked, for the level its cap.
+int FigureStatLocked(uint16_t toy, uint16_t variant, int kind, int number);
 
 }  // namespace giantsrecomp::mods
